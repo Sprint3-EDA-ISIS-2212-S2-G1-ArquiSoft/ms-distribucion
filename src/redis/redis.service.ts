@@ -67,8 +67,32 @@ export class RedisService implements OnModuleDestroy {
     return resultado === 'OK';
   }
 
+  /** SET ... NX EX: escribe solo si no existe, con expiracion. */
+  async setIfAbsentConTtl(
+    clave: string,
+    valor: string,
+    segundos: number,
+  ): Promise<boolean> {
+    const resultado = await this.cliente.set(
+      clave,
+      valor,
+      'EX',
+      segundos,
+      'NX',
+    );
+    return resultado === 'OK';
+  }
+
+  async borrar(...claves: string[]): Promise<void> {
+    if (claves.length > 0) await this.cliente.del(...claves);
+  }
+
   /** SET ... EX: escribe con expiracion (cache-aside con TTL corto). */
-  async setConTtl(clave: string, valor: string, segundos: number): Promise<void> {
+  async setConTtl(
+    clave: string,
+    valor: string,
+    segundos: number,
+  ): Promise<void> {
     await this.cliente.set(clave, valor, 'EX', segundos);
   }
 

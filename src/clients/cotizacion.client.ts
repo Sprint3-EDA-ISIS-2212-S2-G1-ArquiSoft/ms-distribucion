@@ -1,5 +1,10 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { Sobre } from '../eventos/sobre';
+import {
+  CreditoOriginadoData,
+  OfertaGeneradaData,
+} from '../originaciones/originacion';
 import { llamar } from './llamada-http';
 
 /** Estados del enum cotizaciones_estado_enum de ms-cotizacion. */
@@ -117,6 +122,26 @@ export class CotizacionClient {
       ruta: `/cotizaciones/${cotizacionId}/estado`,
       socioId,
       cuerpo: { estado },
+      logger: this.logger,
+    });
+  }
+
+  /**
+   * POST /perfilamientos: linea base SINCRONA del ASR de originaciones
+   * (ORIGINACION_MODO=sync). Cotizacion calcula la oferta en la misma
+   * peticion; en modo eda esto mismo lo hace su worker a partir del evento.
+   */
+  async perfilar(
+    sobre: Sobre<CreditoOriginadoData>,
+    socioId: string,
+  ): Promise<OfertaGeneradaData> {
+    return llamar<OfertaGeneradaData>({
+      servicio: 'Cotización',
+      baseUrl: this.baseUrl,
+      metodo: 'POST',
+      ruta: '/perfilamientos',
+      socioId,
+      cuerpo: sobre,
       logger: this.logger,
     });
   }

@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 import { ApiSociosModule } from './api-socios/api-socios.module';
 import { HealthModule } from './health/health.module';
 import { MetricasModule } from './metricas/metricas.module';
+import { OriginacionesModule } from './originaciones/originaciones.module';
 import { RedisModule } from './redis/redis.module';
 import { SociosModule } from './socios/socios.module';
 
@@ -24,6 +25,7 @@ import { SociosModule } from './socios/socios.module';
     MetricasModule,
     SociosModule,
     ApiSociosModule,
+    OriginacionesModule,
     HealthModule,
   ],
 })
