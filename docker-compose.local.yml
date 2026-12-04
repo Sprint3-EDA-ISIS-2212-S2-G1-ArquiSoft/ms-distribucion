@@ -1,6 +1,6 @@
 # Solo para desarrollo local. El despliegue real (docker-compose por nodo EC2)
 # vive en el repositorio paraguas.
-#
+#Recordar que es solo para desarrollo local. 
 # Levanta Distribucion, su Redis y un mock por cada uno de los seis vecinos a
 # los que llama. Los seis mocks corren el MISMO servidor generico
 # (mocks/server.js) y se diferencian solo por su JSON de rutas.
