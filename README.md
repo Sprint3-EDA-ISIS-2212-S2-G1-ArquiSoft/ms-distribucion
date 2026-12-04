@@ -502,3 +502,5 @@ $C --cert $A.crt --key $A.key -H 'X-Socio-Id: 123e4567-e89b-12d3-a456-4266141740
 docker compose exec -T distribucion \
   wget -qO- 'http://auditoria:3000/eventos?resultado=RECHAZADO'
 ```
+
+ Correcciones
