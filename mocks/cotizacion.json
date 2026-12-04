@@ -2,14 +2,24 @@
   {
     "metodo": "GET",
     "ruta": "/health",
-    "casos": [{ "status": 200, "cuerpo": { "status": "ok" } }]
+    "casos": [
+      {
+        "status": 200,
+        "cuerpo": {
+          "status": "ok"
+        }
+      }
+    ]
   },
   {
     "metodo": "POST",
     "ruta": "/cotizaciones",
     "casos": [
       {
-        "cuando": { "campo": "header.x-socio-id", "existe": false },
+        "cuando": {
+          "campo": "header.x-socio-id",
+          "existe": false
+        },
         "status": 400,
         "cuerpo": {
           "message": "Header X-Socio-Id requerido",
@@ -18,7 +28,10 @@
         }
       },
       {
-        "cuando": { "campo": "body.clienteId", "igual": "123e4567-e89b-12d3-a456-426614174011" },
+        "cuando": {
+          "campo": "body.clienteId",
+          "igual": "123e4567-e89b-12d3-a456-426614174011"
+        },
         "status": 201,
         "cuerpo": {
           "id": "123e4567-e89b-12d3-a456-426614174021",
@@ -55,7 +68,10 @@
     "ruta": "/cotizaciones/:id/validacion",
     "casos": [
       {
-        "cuando": { "campo": "param.id", "igual": "123e4567-e89b-12d3-a456-426614174020" },
+        "cuando": {
+          "campo": "param.id",
+          "igual": "123e4567-e89b-12d3-a456-426614174020"
+        },
         "status": 200,
         "cuerpo": {
           "id": "123e4567-e89b-12d3-a456-426614174020",
@@ -71,7 +87,10 @@
         }
       },
       {
-        "cuando": { "campo": "param.id", "igual": "123e4567-e89b-12d3-a456-426614174021" },
+        "cuando": {
+          "campo": "param.id",
+          "igual": "123e4567-e89b-12d3-a456-426614174021"
+        },
         "status": 200,
         "cuerpo": {
           "id": "123e4567-e89b-12d3-a456-426614174021",
@@ -121,6 +140,37 @@
     "metodo": "GET",
     "ruta": "/cotizaciones/:id",
     "casos": [
+      {
+        "cuando": {
+          "campo": "param.id",
+          "empiezaPor": "a"
+        },
+        "status": 200,
+        "cuerpo": {
+          "id": "{{param.id}}",
+          "estado": "PENDIENTE",
+          "primaMensual": "85000.00",
+          "sumaAsegurada": "5750000.00",
+          "fechaEmision": "2026-11-11T00:00:00.000Z",
+          "fechaVencimiento": "2026-11-26T00:00:00.000Z",
+          "socioDistribucionId": "123e4567-e89b-12d3-a456-426614174001",
+          "productoId": "123e4567-e89b-12d3-a456-426614174000",
+          "suscripcionId": null,
+          "clienteId": "123e4567-e89b-12d3-a456-426614174010"
+        }
+      },
+      {
+        "cuando": {
+          "campo": "param.id",
+          "empiezaPor": "b"
+        },
+        "status": 403,
+        "cuerpo": {
+          "message": "No autorizado para este recurso",
+          "error": "Forbidden",
+          "statusCode": 403
+        }
+      },
       {
         "status": 404,
         "cuerpo": {

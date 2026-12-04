@@ -6,7 +6,11 @@ import {
   HttpStatus,
   Logger,
 } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
 import { Request, Response } from 'express';
+import { CODIGO_ACTOR_BLOQUEADO } from '../antifraude/blocklist.guard';
+import { MotivoRechazo } from '../antifraude/eventos-antifraude';
+import { PublicadorRechazosService } from '../antifraude/publicador-rechazos.service';
 import { AuditoriaClient } from '../clients/auditoria.client';
 
 /**
@@ -31,6 +35,14 @@ import { AuditoriaClient } from '../clients/auditoria.client';
  * de Auditoria en un 503 que taparia el 403 real. El catch solo loguea. Mismo
  * patron que la escritura en cache de cache-clientes.service.ts.
  *
+ * ASR de seguridad/deteccion (Martin, sprint 3): el mismo 403 que se registra
+ * en Auditoria se publica ademas como distribucion.AccesoRechazado para que
+ * ms-antifraude pueda contarlo en su ventana deslizante. Se hace aqui, y no en
+ * el ValidadorSocioGuard, porque este filtro ya ve TODOS los 403 del servicio:
+ * los del guard (socio desconocido, fuera de alcance) y los que propaga el
+ * servicio dueno del dato (ms-cotizacion, recurso de otro socio). El sondeo de
+ * alcance usa las dos vias, asi que las dos tienen que contar.
+ *
  * Solo intercepta HttpException: los errores no HTTP siguen cayendo en el
  * filtro por defecto de Nest y siguen siendo 500. Para cualquier status que no
  * sea 403 este filtro reproduce exactamente la respuesta de Nest.
@@ -39,7 +51,10 @@ import { AuditoriaClient } from '../clients/auditoria.client';
 export class AuditoriaFilter implements ExceptionFilter {
   private readonly logger = new Logger(AuditoriaFilter.name);
 
-  constructor(private readonly auditoria: AuditoriaClient) {}
+  constructor(
+    private readonly auditoria: AuditoriaClient,
+    private readonly rechazos: PublicadorRechazosService,
+  ) {}
 
   catch(exception: HttpException, host: ArgumentsHost): void {
     const ctx = host.switchToHttp();
@@ -49,6 +64,7 @@ export class AuditoriaFilter implements ExceptionFilter {
 
     if (status === HttpStatus.FORBIDDEN) {
       this.registrarRechazo(request, exception);
+      this.publicarRechazo(request, exception);
     }
 
     // Exactamente la misma forma de respuesta que el filtro por defecto de
@@ -94,6 +110,71 @@ export class AuditoriaFilter implements ExceptionFilter {
           `No se pudo registrar el rechazo en Auditoria: ${String(error)}`,
         ),
       );
+  }
+
+  /**
+   * Publica el 403 como distribucion.AccesoRechazado (fire-and-forget).
+   *
+   * Tres reglas, y las tres importan:
+   *
+   *  1. NO se publica el 403 de ACTOR_BLOQUEADO. Si se publicara, cada
+   *     peticion de un socio ya bloqueado generaria un rechazo nuevo, su
+   *     ventana volveria a llenarse y Antifraude abriria incidentes en bucle
+   *     mientras durara el TTL.
+   *  2. Solo se publica si hay X-Socio-Id. Un 403 sin socio identificado no se
+   *     le puede atribuir a nadie, y contarlo contra un id inventado seria un
+   *     falso positivo.
+   *  3. Se clasifica el motivo, para que el incidente diga por que via sondeo
+   *     el atacante (endpoints fuera de su alcance o recursos de otros socios).
+   */
+  private publicarRechazo(request: Request, exception: HttpException): void {
+    const cuerpo = exception.getResponse();
+    const codigo =
+      typeof cuerpo === 'object' && cuerpo !== null
+        ? (cuerpo as { codigo?: string }).codigo
+        : undefined;
+    if (codigo === CODIGO_ACTOR_BLOQUEADO) {
+      return;
+    }
+
+    const socioId = request.headers['x-socio-id'];
+    if (typeof socioId !== 'string' || socioId.trim() === '') {
+      return;
+    }
+
+    const plantilla = (request.route as { path?: string } | undefined)?.path;
+    const correlacion = request.headers['x-correlation-id'];
+    const params = request.params as Record<string, string> | undefined;
+
+    this.rechazos.publicar({
+      socioId,
+      endpoint: `${request.method} ${plantilla ?? request.path}`,
+      recursoId: params?.id ?? params?.numeroPoliza ?? null,
+      motivo: this.motivo(exception),
+      correlationId:
+        typeof correlacion === 'string' && correlacion.trim() !== ''
+          ? correlacion
+          : randomUUID(),
+    });
+  }
+
+  /**
+   * Por que fue el rechazo, a partir del mensaje.
+   *
+   * Los literales son los que ya existen: 'No autorizado para este recurso' lo
+   * responde ms-cotizacion y llega propagado por llamada-http.ts, y los otros
+   * dos los lanza el ValidadorSocioGuard. No se reusan los textos por gusto:
+   * son contrato de hecho con el socio desde el sprint 2 y no se cambian.
+   */
+  private motivo(exception: HttpException): MotivoRechazo {
+    const mensaje = this.mensaje(exception);
+    if (mensaje.includes('No autorizado para este recurso')) {
+      return 'RECURSO_AJENO';
+    }
+    if (mensaje.includes('Socio no autorizado')) {
+      return 'SOCIO_DESCONOCIDO';
+    }
+    return 'FUERA_DE_ALCANCE';
   }
 
   /** Saca el texto del 403 para el campo detalle del evento. */

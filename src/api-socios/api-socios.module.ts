@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { APP_FILTER } from '@nestjs/core';
+import { AntifraudeModule } from '../antifraude/antifraude.module';
 import { CacheClientesService } from '../cache-clientes/cache-clientes.service';
 import { AuditoriaClient } from '../clients/auditoria.client';
 import { CatalogoClient } from '../clients/catalogo.client';
@@ -26,7 +27,7 @@ import { ApiSociosService } from './api-socios.service';
  * modulo.
  */
 @Module({
-  imports: [SociosModule, RedisModule],
+  imports: [SociosModule, RedisModule, AntifraudeModule],
   controllers: [ApiSociosController],
   providers: [
     ApiSociosService,
