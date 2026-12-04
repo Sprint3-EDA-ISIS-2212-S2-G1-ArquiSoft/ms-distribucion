@@ -3,6 +3,8 @@ import { SetMetadata } from '@nestjs/common';
 /** Clave de metadata donde cada ruta declara el scope que exige. */
 export const SCOPE_METADATA = 'solventa:scope';
 
+/*Correcciones al scope decorator
+
 /**
  * ASR de seguridad (Martin) · tactica de autorizacion por alcance.
  *
