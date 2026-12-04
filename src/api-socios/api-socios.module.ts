@@ -16,6 +16,7 @@ import { ValidadorSocioGuard } from '../validador-socio/validador-socio.guard';
 import { ApiSociosController } from './api-socios.controller';
 import { ApiSociosService } from './api-socios.service';
 
+/*api socios module
 /**
  * API socios + los dos guards + los seis clientes HTTP hacia los vecinos.
  *
