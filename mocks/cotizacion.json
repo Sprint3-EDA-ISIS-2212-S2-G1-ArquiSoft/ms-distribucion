@@ -1,6 +1,6 @@
 [
   {
-    "metodo": "POST",
+    "metodo": "GET",
     "ruta": "/health",
     "casos": [
       {
