@@ -5,7 +5,7 @@ import { RedisModule } from '../redis/redis.module';
 import { BloqueosConsumer } from './bloqueos.consumer';
 import { BlocklistGuard } from './blocklist.guard';
 import { PublicadorRechazosService } from './publicador-rechazos.service';
-
+/*antifraude.module.ts 
 /**
  * ASR de seguridad/deteccion (Martin, sprint 3). Modulo NUEVO: no toca
  * src/originaciones (ASR de escalabilidad) ni src/eventos (patron compartido).
